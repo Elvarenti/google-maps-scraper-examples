@@ -89,6 +89,8 @@ sh mcp/list-tools.sh
 
 ### Python
 
+Prefer a package? The official Python SDK [Elvarenti/mapexporter-python](https://github.com/Elvarenti/mapexporter-python) wraps the same three endpoints with zero dependencies, follows review cursors for you and writes spreadsheet-safe CSV. The scripts below show the raw HTTP calls.
+
 ```sh
 set -a; . ./.env; set +a
 cd python
@@ -138,6 +140,12 @@ Notes from the API contract:
 - An invalid or missing key returns HTTP 401. Other errors return HTTP 200 with a non-10000 `code` and a readable `msg`, for example `31201` when the monthly quota is used up and `999` for invalid parameters.
 
 Full field lists are in the [OpenAPI spec](https://mapexporter.app/openapi.json).
+
+## Related
+
+- [mapexporter-python](https://github.com/Elvarenti/mapexporter-python): official zero-dependency Python SDK and CLI.
+- [google-maps-scraper-mcp](https://github.com/Elvarenti/google-maps-scraper-mcp): stdio MCP server and CLI for clients without Streamable HTTP.
+- [How to scrape Google Maps with Python](https://mapexporter.app/guides/scrape-google-maps-python/): step-by-step guide with pagination, CSV export and troubleshooting.
 
 ## Related free tools
 
