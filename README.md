@@ -1,6 +1,6 @@
 # Google Maps Scraper API & MCP examples
 
-Runnable Python and Node.js examples for the [MapExporter](https://mapexporter.app/) Google Maps API and MCP server: search businesses, page through reviews, get public photo URLs, and connect Claude Code, Cursor, VS Code or Codex to the same tools over MCP.
+Runnable Python and Node.js examples for the [MapExporter](https://mapexporter.app/) Google Maps API and MCP server: search businesses, page through reviews, get public photo URLs, connect Claude Code, Cursor, VS Code or Codex to the same tools over MCP, and import ready-made [n8n workflow templates](n8n/).
 
 The examples use only the standard library (Python 3.9+) or built-in `fetch` (Node.js 18+). Nothing to install.
 
@@ -11,6 +11,7 @@ The examples use only the standard library (Python 3.9+) or built-in `fetch` (No
 | Public photo URLs by fid | [Google Maps Photos API](https://mapexporter.app/google-maps-photos-api/) |
 | The same three tools for AI assistants | [Google Maps Scraper MCP](https://mapexporter.app/google-maps-scraper-mcp/) |
 | Machine-readable spec | [openapi.json](https://mapexporter.app/openapi.json) |
+| Importable n8n workflows (leads to Google Sheets, review alerts to Slack, MCP AI agent) | [`n8n/`](n8n/) · [n8n guide](https://mapexporter.app/guides/scrape-google-maps-n8n/) |
 
 ## 1. Get an API key
 
@@ -121,6 +122,16 @@ curl https://api.mapexporter.app/api/external/maps/search \
   -d '{"q": "coffee shop in Portland", "page": 1}'
 ```
 
+## 4. Import n8n workflow templates
+
+The [`n8n/`](n8n/) folder has three workflow JSON files with setup sticky notes and no embedded credentials:
+
+- [`google-maps-leads-emails-to-sheets.json`](n8n/google-maps-leads-emails-to-sheets.json): scrape Google Maps business leads and public website emails into Google Sheets, deduplicated on `place_id`.
+- [`monitor-low-star-google-maps-reviews-to-slack.json`](n8n/monitor-low-star-google-maps-reviews-to-slack.json): check the newest reviews of a place every day with cursor pagination and alert Slack on recent low-star reviews without an owner reply.
+- [`google-maps-ai-lead-research-mcp-agent.json`](n8n/google-maps-ai-lead-research-mcp-agent.json): an n8n AI Agent that calls `search_places`, `list_reviews` and `list_photos` through the MCP Client Tool.
+
+In n8n, use **Import from URL…** with `https://raw.githubusercontent.com/Elvarenti/google-maps-scraper-examples/main/n8n/<file>.json` (also mirrored at `https://mapexporter.app/templates/n8n/<file>.json`) or **Import from File…**, then add a Header Auth credential (`Authorization: Bearer maps_YOUR_KEY`). See [n8n/README.md](n8n/README.md) and the [n8n guide](https://mapexporter.app/guides/scrape-google-maps-n8n/).
+
 ## Request and response reference
 
 All three endpoints are `POST` with a JSON body and return `{code, data, msg}`. `code` `10000` means success.
@@ -146,6 +157,7 @@ Full field lists are in the [OpenAPI spec](https://mapexporter.app/openapi.json)
 - [mapexporter-python](https://github.com/Elvarenti/mapexporter-python): official zero-dependency Python SDK and CLI.
 - [google-maps-scraper-mcp](https://github.com/Elvarenti/google-maps-scraper-mcp): stdio MCP server and CLI for clients without Streamable HTTP.
 - [How to scrape Google Maps with Python](https://mapexporter.app/guides/scrape-google-maps-python/): step-by-step guide with pagination, CSV export and troubleshooting.
+- [How to scrape Google Maps with n8n](https://mapexporter.app/guides/scrape-google-maps-n8n/): HTTP Request, reviews cursor loop and MCP Client Tool walkthrough for the templates in `n8n/`.
 
 ## Related free tools
 

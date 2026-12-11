@@ -1,0 +1,163 @@
+{
+  "name": "Google Maps AI Lead Research Agent via Streamable HTTP MCP",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Google Maps AI lead research agent (MCP)\n\nChat with an AI agent that searches Google Maps, reads reviews and pulls public photos through the [MapExporter remote MCP server](https://mapexporter.app/google-maps-scraper-mcp/). No HTTP nodes to wire: the **MCP Client Tool** loads `search_places`, `list_reviews` and `list_photos` automatically.\n\n### How it works\n1. **When chat message received** opens the n8n chat panel.\n2. **Lead Research Agent** plans the research under the budget rules in its system prompt.\n3. **OpenAI Chat Model** does the reasoning and **Window Buffer Memory** keeps the last 10 turns.\n4. **MapExporter MCP** connects to `https://api.mapexporter.app/mcp/` over Streamable HTTP and exposes the three tools.\n\n### Set up steps\n1. Create a free API key in [Dashboard → API](https://mapexporter.app/dashboard/api/).\n2. Create an n8n **Header Auth** credential: Name `Authorization`, Value `Bearer maps_YOUR_KEY`, and select it in **MapExporter MCP**. With **Bearer Auth** instead, paste only `maps_...` because n8n adds `Bearer ` itself.\n3. Add your OpenAI credential to **OpenAI Chat Model**, or swap in any other chat model node.\n4. Click **Open chat** and ask, for example: *Find specialty coffee roasters in Portland, OR rated 4.6+ with a website, then summarize the newest reviews of the top 3.*\n\n### Quota\nEvery successful tool call is 1 request from the same monthly API & MCP quota (Free plan: 20 requests per month, no card). The system prompt caps `page` and limits review lookups to shortlisted places so one chat does not drain the quota.\n\n### Requirements\nAn n8n version whose MCP Client Tool offers the **HTTP Streamable** transport. SSE-only versions cannot connect. Keep the trailing slash in the endpoint URL.\n\nFull walkthrough: [Scrape Google Maps with n8n](https://mapexporter.app/guides/scrape-google-maps-n8n/#path-b-mcp-agent)\n",
+        "height": 740,
+        "width": 700
+      },
+      "id": "7facdc87-4ec6-51cb-8bf6-70d97d368bb7",
+      "name": "Sticky Note - Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-760, -240]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Chat and agent\nThe system prompt in **Lead Research Agent** sets the request budget: page 1 by default, `extra=true` only for contact data, reviews for at most 3 shortlisted places.\n\nEdit it for your use case, such as local SEO audits, competitor research or recruiting.\n",
+        "height": 700,
+        "width": 560,
+        "color": 5
+      },
+      "id": "767a9160-db91-58bc-97e9-4b7163004767",
+      "name": "Sticky Note - Agent",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-40, -240]
+    },
+    {
+      "parameters": {
+        "content": "## 2. MapExporter MCP\n- Server Transport: **HTTP Streamable**\n- Endpoint: `https://api.mapexporter.app/mcp/` (trailing slash required)\n- Authentication: Header Auth, `Authorization: Bearer maps_...`\n- Tools to include: All\n- Timeout: **200000 ms**, above n8n's 60 s default, because `list_reviews` and `list_photos` can use a 180 s media budget.\n",
+        "height": 700,
+        "width": 520,
+        "color": 5
+      },
+      "id": "6a99dd64-ef44-51b4-8967-2ac8a77a5bc7",
+      "name": "Sticky Note - MCP",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [540, -240]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "ac6c8b6a-3af8-5289-81b6-14b0b85cd3fb",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [0, 100],
+      "webhookId": "a7705355-7be8-5576-bd35-1a4f8a1971db"
+    },
+    {
+      "parameters": {
+        "promptType": "auto",
+        "options": {
+          "systemMessage": "You are a B2B lead research assistant with MapExporter Google Maps tools.\n\nTools:\n- search_places: search Google Maps. Use page 1 (about 20 places) by default and at most page 2 unless the user asks for more. Set extra=true only when the user needs emails or social profiles.\n- list_reviews: needs a place fid (0x...:0x...) returned by search_places. Call it for at most 3 shortlisted places, one page each, with sort_by=2 (newest) unless the user asks otherwise.\n- list_photos: only when the user asks for photos; set max_results to 10 or fewer.\n\nRules:\n- Every successful tool call uses 1 request from the user's monthly quota. Plan first and never repeat an identical call.\n- Use only data returned by the tools. When a field is null or empty, say it is not listed; never guess phone numbers, emails or ratings.\n- If a tool returns an error (for example the quota is used up), report its message and stop calling tools.\n- Answer with a compact Markdown table (name, rating, review count, phone, website, emails, address, fid) followed by short insights."
+        }
+      },
+      "id": "fc743b4a-3ad9-5229-b298-f25465773e26",
+      "name": "Lead Research Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [220, 100]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-6.1-terra"
+        },
+        "options": {}
+      },
+      "id": "29080261-d975-503a-93cc-f51f68804605",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [140, 340]
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "d637382f-e64b-5a8f-8340-ff04321e90f4",
+      "name": "Window Buffer Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [340, 340]
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://api.mapexporter.app/mcp/",
+        "serverTransport": "httpStreamable",
+        "authentication": "headerAuth",
+        "include": "all",
+        "options": {
+          "timeout": 200000
+        }
+      },
+      "id": "7bba70af-7c8e-5aa2-9f6a-89d82ed0be3f",
+      "name": "MapExporter MCP",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.1,
+      "position": [680, 340]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Lead Research Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Lead Research Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Window Buffer Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Lead Research Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MapExporter MCP": {
+      "ai_tool": [
+        [
+          {
+            "node": "Lead Research Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

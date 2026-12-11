@@ -1,0 +1,478 @@
+{
+  "name": "Scrape Google Maps Business Leads & Website Emails to Google Sheets",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Scrape Google Maps leads with website emails into Google Sheets\n\nTurn a business type and a location into a deduplicated lead sheet: name, categories, phone, website, public emails, social profiles, address, rating and review count for each Google Maps result. Built on the [MapExporter Google Maps API](https://mapexporter.app/google-maps-scraper-api/): one synchronous HTTP call, no browser, no polling.\n\n### How it works\n1. **Lead Search Form** asks for a business type and a location.\n2. **Search Google Maps** calls `POST /api/external/maps/search` with `extra: true`, which adds public `emails` and social `medias` found on each business website (best effort).\n3. **API Call Succeeded?** continues only when `code` is `10000`.\n4. **Split Out Places** turns `data.places` into one item per business.\n5. **Format Lead Fields** flattens arrays into spreadsheet-friendly text.\n6. **Save Leads to Google Sheets** appends new rows or updates existing ones, matched on `place_id`.\n\n### Set up steps (about 5 minutes)\n1. Create a free API key in [MapExporter Dashboard → API](https://mapexporter.app/dashboard/api/). Keys start with `maps_` and are shown once.\n2. In n8n create a **Header Auth** credential: Name `Authorization`, Value `Bearer maps_YOUR_KEY`. Select it in **Search Google Maps**.\n3. Create a Google Sheet whose first row has these headers: `name, categories, phone, website, emails, social_links, full_address, rating, reviews, google_maps_url, place_id, fid`.\n4. Connect Google Sheets in **Save Leads to Google Sheets** and pick the document and sheet.\n5. Open the form test URL and submit, for example `dental clinic` and `Austin, TX`.\n\n### Quota\nThe Free plan includes 20 requests per month, no card. Each successful `/search` call uses **1 request** whatever the `page` value and whether `extra` is on. Failed calls use none.\n\n### Customize\n- `page` (1–10) is how many result pages **one** call collects (about 20 places each). Raise it in the JSON body instead of looping page numbers.\n- Add `\"ll\": \"@30.2672,-97.7431,12\"` to focus on a map area, or change `hl` for another language.\n- Swap Google Sheets for Airtable, HubSpot or any CRM node.\n\nFull walkthrough: [Scrape Google Maps with n8n](https://mapexporter.app/guides/scrape-google-maps-n8n/)\n",
+        "height": 860,
+        "width": 640
+      },
+      "id": "fa0fbeac-e169-597f-be41-35b4d3345355",
+      "name": "Sticky Note - Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-700, -180]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Search Google Maps\n`POST https://api.mapexporter.app/api/external/maps/search`\n\nHeader Auth credential plus a custom `User-Agent` header. Timeout is **200000 ms** because `extra: true` website enrichment can add up to 25 s to the search.\n\nBody: `q` (1–300 characters), `page: 1`, `hl: \"en\"`, `extra: true`.\n",
+        "height": 520,
+        "width": 700,
+        "color": 5
+      },
+      "id": "7c54b2bd-8ba6-59ab-adf8-6d16611d8522",
+      "name": "Sticky Note - Search",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-40, -180]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Clean and save leads\nEvery place has the same 31 fields. `emails` is always an array and `medias` always an object (empty when a website publishes no contacts), so these expressions never break.\n\n`place_id` falls back to `fid` when Google has no Place ID, so reruns update rows instead of adding duplicates.\n",
+        "height": 520,
+        "width": 700,
+        "color": 5
+      },
+      "id": "ba5a1275-e901-55e2-ae31-ce82e6f274e9",
+      "name": "Sticky Note - Save",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [680, -180]
+    },
+    {
+      "parameters": {
+        "content": "## Error branch\nHTTP 401 (missing or invalid key) and network errors leave the HTTP node through its **error output** (On Error → Continue (using error output)).\nBusiness errors return HTTP 200 with another `code` and a readable `msg`, for example `999` invalid input, `31201` monthly quota used up, `31203` media unavailable, `500` upstream error. Failed calls never use quota.\nSwap **Stop on API Error** for a Slack or email alert if you prefer.\n",
+        "height": 340,
+        "width": 700,
+        "color": 3
+      },
+      "id": "3f20072c-d317-5b25-bac2-16870a3ef2e1",
+      "name": "Sticky Note - Errors",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [680, 360]
+    },
+    {
+      "parameters": {
+        "formTitle": "Google Maps lead search",
+        "formDescription": "Rows appear in your Google Sheet when the search finishes (usually under a minute).",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Business type",
+              "placeholder": "dental clinic",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Location",
+              "placeholder": "Austin, TX",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4edaea84-7114-5928-b35e-650ed51afa84",
+      "name": "Lead Search Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [40, 140],
+      "webhookId": "aff41d43-0b9b-57b6-b4a9-004c1df5c5a0"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.mapexporter.app/api/external/maps/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "n8n-mapexporter-template/1.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"q\": $json[\"Business type\"] + \" in \" + $json[\"Location\"], \"page\": 1, \"hl\": \"en\", \"extra\": true } }}",
+        "options": {
+          "timeout": 200000
+        }
+      },
+      "id": "bc19f023-f0f1-5966-adc9-8464b7590e48",
+      "name": "Search Google Maps",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 140],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "42891122-0876-5852-805f-12e44447bf07",
+              "leftValue": "={{ $json.code }}",
+              "rightValue": 10000,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "42891122-0876-5852-805f-12e44447bf07",
+      "name": "API Call Succeeded?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [480, 140]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data.places",
+        "include": "noOtherFields",
+        "options": {}
+      },
+      "id": "38726e4f-ee01-57a9-a011-4773e803819b",
+      "name": "Split Out Places",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [720, 140]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0323c790-905d-54c1-b8f0-34ba0c59245b",
+              "name": "name",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "9a30b22d-c191-5e69-8f95-55fa6d2feb2f",
+              "name": "categories",
+              "value": "={{ ($json.categories || []).join('; ') }}",
+              "type": "string"
+            },
+            {
+              "id": "3b44cdb8-0034-5839-82ba-cf57f3caa642",
+              "name": "phone",
+              "value": "={{ $json.phone || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "5c516b49-319d-58c9-b5d2-a9cf47beec7e",
+              "name": "website",
+              "value": "={{ $json.website || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "f9df4801-4b51-5f26-b4ef-e6aabac9d7d7",
+              "name": "emails",
+              "value": "={{ ($json.emails || []).join('; ') }}",
+              "type": "string"
+            },
+            {
+              "id": "2ac8bb66-404e-5bc1-bdc9-e77a63f930aa",
+              "name": "social_links",
+              "value": "={{ Object.entries($json.medias || {}).map(([k, v]) => k + ': ' + v).join('; ') }}",
+              "type": "string"
+            },
+            {
+              "id": "9f76beb2-ac0e-5587-a90d-fd3559d37ccd",
+              "name": "full_address",
+              "value": "={{ $json.full_address || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "fc1b64e0-5ea9-5493-b66b-42a3dd60ce17",
+              "name": "rating",
+              "value": "={{ $json.average_rating }}",
+              "type": "number"
+            },
+            {
+              "id": "84759707-2803-5ec2-8846-c0cae82ab190",
+              "name": "reviews",
+              "value": "={{ $json.review_count }}",
+              "type": "number"
+            },
+            {
+              "id": "3655cae0-e8ce-5e97-b084-3b410bce86e5",
+              "name": "google_maps_url",
+              "value": "={{ $json.google_maps_url || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "e76edf10-dbd2-528c-b059-37997073fc56",
+              "name": "place_id",
+              "value": "={{ $json.place_id || $json.fid }}",
+              "type": "string"
+            },
+            {
+              "id": "1d2dcd96-a182-5fc5-b360-6b11eba27e55",
+              "name": "fid",
+              "value": "={{ $json.fid }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bf4604f0-ded6-524d-98eb-e65de3ed92b0",
+      "name": "Format Lead Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [940, 140]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": ["place_id"],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "categories",
+              "displayName": "categories",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "website",
+              "displayName": "website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "emails",
+              "displayName": "emails",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "social_links",
+              "displayName": "social_links",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "full_address",
+              "displayName": "full_address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "rating",
+              "displayName": "rating",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "reviews",
+              "displayName": "reviews",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "google_maps_url",
+              "displayName": "google_maps_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "place_id",
+              "displayName": "place_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "fid",
+              "displayName": "fid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a73a71b1-dc49-538e-b817-f5647d5267a7",
+      "name": "Save Leads to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1160, 140]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=MapExporter API call failed (code {{ $json.code ?? 'HTTP' }}): {{ $json.msg ?? $json.error?.message ?? 'see the execution log' }}"
+      },
+      "id": "682a8336-a2b3-5f7d-bd74-bd2bba51cb7a",
+      "name": "Stop on API Error",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [720, 520]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Lead Search Form": {
+      "main": [
+        [
+          {
+            "node": "Search Google Maps",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Google Maps": {
+      "main": [
+        [
+          {
+            "node": "API Call Succeeded?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop on API Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API Call Succeeded?": {
+      "main": [
+        [
+          {
+            "node": "Split Out Places",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop on API Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Places": {
+      "main": [
+        [
+          {
+            "node": "Format Lead Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Lead Fields": {
+      "main": [
+        [
+          {
+            "node": "Save Leads to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

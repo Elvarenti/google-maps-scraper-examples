@@ -1,0 +1,545 @@
+{
+  "name": "Monitor Low-Star Google Maps Reviews with Cursor Pagination to Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Monitor low-star Google Maps reviews and alert Slack\n\nEvery morning this workflow reads the newest Google Maps reviews of one place through the [MapExporter Reviews API](https://mapexporter.app/google-maps-reviews-scraper-api/) and posts a Slack alert for each recent review at or below your star threshold that the owner has not answered yet.\n\n### How it works\n1. **Every Day at 9 AM** starts the run (workflow timezone).\n2. **Monitor Settings** holds the place `fid`, the star threshold, the look-back window and the page limit.\n3. **Fetch Newest Reviews** calls `POST /api/external/maps/reviews` with `sort_by: 2` (newest first). Each page holds up to 60 reviews.\n4. **API Call Succeeded?** checks `code === 10000`, then two branches run:\n   - **Alert branch:** Split Out `data.reviews` → keep reviews with `rating <= max_rating`, no `owner_response` and a date inside the window → Slack.\n   - **Cursor branch:** builds the next state from `data.next_cursor` and loops back to **Loop State** while the page still reaches into the window and `page_num <= max_pages`.\n\n### Set up steps\n1. Create a free API key in [Dashboard → API](https://mapexporter.app/dashboard/api/) and an n8n **Header Auth** credential: Name `Authorization`, Value `Bearer maps_YOUR_KEY`. Select it in **Fetch Newest Reviews**.\n2. Find the place `fid` (format `0x…:0x…`): copy it from a `/search` result or paste the Maps URL into the free [Place ID Finder](https://mapexporter.app/tools/place-id-finder/). A `ChIJ…` Place ID does not work here.\n3. Paste the `fid` into **Monitor Settings** and adjust `max_rating` (default 2) and `lookback_hours` (default 24).\n4. Connect Slack in **Send Slack Alert** and choose the channel.\n5. Click **Execute workflow** once, then activate the workflow.\n\n### Quota\nEach review page is 1 request; failed calls are free. A daily run of one place usually needs 1 page, about 30 requests a month, so the 20-request Free plan covers a run every other day and a paid plan covers daily checks. `max_pages` caps the worst case.\n\n### Customize\n- Watch several places: duplicate the workflow, or feed fids from Google Sheets through a Loop Over Items node.\n- Post to email, Microsoft Teams or a ticketing tool instead of Slack.\n\nFull walkthrough: [Scrape Google Maps with n8n](https://mapexporter.app/guides/scrape-google-maps-n8n/#reviews-cursor-loop)\n",
+        "height": 940,
+        "width": 660
+      },
+      "id": "324f8f0c-6f06-5b3b-a048-45ffad41f007",
+      "name": "Sticky Note - Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-720, -200]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Schedule and settings\nEdit `fid`, `max_rating`, `lookback_hours` and `max_pages` in **Monitor Settings**.\n\n`sort_by`: 1 relevant, 2 newest, 3 highest, 4 lowest. Keep 2 for monitoring.\n",
+        "height": 560,
+        "width": 480,
+        "color": 5
+      },
+      "id": "d8216016-16a0-58b7-8028-5a105959d483",
+      "name": "Sticky Note - Settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-40, -200]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Fetch one review page\n**Loop State** is a pass-through, so the first run and every loop-back share one entry. Never hardcode `cursor` or `page_num` there, or page 1 repeats forever.\n\nThe HTTP node sends the same `fid`, `sort_by` and `hl` on every page and adds `cursor` only after page 1. Timeout is **200000 ms** (the backend media budget is 180 s).\n",
+        "height": 560,
+        "width": 700,
+        "color": 5
+      },
+      "id": "3cd6d482-6261-5523-a146-147d17d79e79",
+      "name": "Sticky Note - Fetch",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [460, -200]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Alert on low-star reviews\nKeeps reviews with `rating <= max_rating`, an empty `owner_response` and `published_at_ms` inside the look-back window, then posts rating, text, author and review time to Slack.\n",
+        "height": 380,
+        "width": 700,
+        "color": 5
+      },
+      "id": "79c8edb4-e462-558c-bef8-8c89ee6b1eb9",
+      "name": "Sticky Note - Alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1180, -200]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Next page?\nRead `next_cursor` right after the IF, not after Split Out: Split Out drops it and emits nothing on an empty page. The loop continues only while the oldest review on the page is still inside the window.\n",
+        "height": 360,
+        "width": 700,
+        "color": 5
+      },
+      "id": "d5011542-6d0c-59bf-bab3-20b4a18b7466",
+      "name": "Sticky Note - Next Page",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1180, 200]
+    },
+    {
+      "parameters": {
+        "content": "## Error branch\nHTTP 401 (missing or invalid key) and network errors leave the HTTP node through its **error output** (On Error → Continue (using error output)).\nBusiness errors return HTTP 200 with another `code` and a readable `msg`, for example `999` invalid input, `31201` monthly quota used up, `31203` media unavailable, `500` upstream error. Failed calls never use quota.\nSwap **Stop on API Error** for a Slack or email alert if you prefer.\n",
+        "height": 340,
+        "width": 700,
+        "color": 3
+      },
+      "id": "c7c788d2-3ecd-58f2-8880-a0975905d085",
+      "name": "Sticky Note - Errors",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1180, 580]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "abbd4347-65bd-5460-9dc3-4dc06cecc753",
+      "name": "Every Day at 9 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 180]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "96ef11f3-ee19-5c9d-a6e0-eda7cdc7feb3",
+              "name": "fid",
+              "value": "PASTE_PLACE_FID_HERE",
+              "type": "string"
+            },
+            {
+              "id": "865ac9c0-d2a6-5d28-88b6-eaf4df325d1a",
+              "name": "max_rating",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "3229643a-9764-5317-87cb-3897fa423c38",
+              "name": "lookback_hours",
+              "value": 24,
+              "type": "number"
+            },
+            {
+              "id": "4b4d0921-4341-5bc4-8b92-26ec315e3ed5",
+              "name": "max_pages",
+              "value": 3,
+              "type": "number"
+            },
+            {
+              "id": "e7c3421f-8c53-54a5-b811-20c45eb7b6ae",
+              "name": "sort_by",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "f21a41ab-04a7-5619-8ffc-e7efbe3ca7aa",
+              "name": "hl",
+              "value": "en",
+              "type": "string"
+            },
+            {
+              "id": "5772cb1e-c879-5324-bc1c-0bd0df050895",
+              "name": "cursor",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "ff50671f-f926-5f38-9c3b-501ae2035386",
+              "name": "page_num",
+              "value": 1,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ec580863-dc8f-5aa3-b3e3-28c5f9fd0659",
+      "name": "Monitor Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 180]
+    },
+    {
+      "parameters": {},
+      "id": "40cb39b9-7c46-5bff-9329-b674bccdb7f8",
+      "name": "Loop State",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [500, 180]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.mapexporter.app/api/external/maps/reviews",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "n8n-mapexporter-template/1.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { fid: $json.fid, sort_by: $json.sort_by, cursor: $json.cursor || null, hl: $json.hl } }}",
+        "options": {
+          "timeout": 200000
+        }
+      },
+      "id": "3fee345a-4207-5d5e-a975-72786843ee99",
+      "name": "Fetch Newest Reviews",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 180],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c47cf5d0-4a12-5d5c-9dd0-a338a124e52d",
+              "leftValue": "={{ $json.code }}",
+              "rightValue": 10000,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c47cf5d0-4a12-5d5c-9dd0-a338a124e52d",
+      "name": "API Call Succeeded?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [940, 180]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data.reviews",
+        "include": "noOtherFields",
+        "options": {}
+      },
+      "id": "8f9d8c25-0b7d-5f43-8c10-bf35fd13269f",
+      "name": "Split Out Reviews",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [1220, 40]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d8d045af-ad23-59d5-bad5-4b2d135f258d",
+              "leftValue": "={{ $json.rating }}",
+              "rightValue": "={{ $('Monitor Settings').first().json.max_rating }}",
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            },
+            {
+              "id": "1ec37f55-60d6-5c80-af0a-54d83010b25f",
+              "leftValue": "={{ $json.owner_response }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "5c9ed776-4a88-5de2-ba49-91c4ebd1410b",
+              "leftValue": "={{ $json.published_at_ms }}",
+              "rightValue": "={{ $now.toMillis() - $('Monitor Settings').first().json.lookback_hours * 3600000 }}",
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c7c14084-89a4-5147-b359-70d12e41eb36",
+      "name": "Low-Star, Recent, Unanswered",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [1440, 40]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "text": "=:rotating_light: *New {{ $json.rating }}-star Google Maps review without an owner reply*\n{{ '★'.repeat($json.rating) + '☆'.repeat(5 - $json.rating) }}\n*Author:* {{ $json.author_name }}{{ $json.author_url ? ' (<' + $json.author_url + '|profile>)' : '' }}\n*Posted:* {{ DateTime.fromMillis($json.published_at_ms).toFormat('yyyy-LL-dd HH:mm') }}{{ $json.relative_date ? ' · ' + $json.relative_date : '' }}\n*Review:* {{ $json.text || $json.translated_text || '(rating only, no text)' }}\n*Place fid:* `{{ $('Monitor Settings').first().json.fid }}`",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "2a243ac1-2278-5e16-bed9-8054d2424bf5",
+      "name": "Send Slack Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [1660, 40]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "eba85c7b-144b-5f4f-84a6-2d324512e2a5",
+              "name": "fid",
+              "value": "={{ $('Loop State').item.json.fid }}",
+              "type": "string"
+            },
+            {
+              "id": "d149ef2f-d090-59fe-8ebd-96f03d860182",
+              "name": "max_rating",
+              "value": "={{ $('Loop State').item.json.max_rating }}",
+              "type": "number"
+            },
+            {
+              "id": "fb7713ca-2a03-5731-8d81-e2f3aabe6870",
+              "name": "lookback_hours",
+              "value": "={{ $('Loop State').item.json.lookback_hours }}",
+              "type": "number"
+            },
+            {
+              "id": "9d2c4c10-a12d-59d5-984e-1a2a6f71a904",
+              "name": "max_pages",
+              "value": "={{ $('Loop State').item.json.max_pages }}",
+              "type": "number"
+            },
+            {
+              "id": "cb842b36-4a6d-59cb-aaa5-4ec5649a3366",
+              "name": "sort_by",
+              "value": "={{ $('Loop State').item.json.sort_by }}",
+              "type": "number"
+            },
+            {
+              "id": "9cdce7aa-86cc-5b3a-a2c3-c3bc198f2c5e",
+              "name": "hl",
+              "value": "={{ $('Loop State').item.json.hl }}",
+              "type": "string"
+            },
+            {
+              "id": "6032ecef-5d1b-5c66-b0ba-b093e6bad093",
+              "name": "cursor",
+              "value": "={{ $json.data.next_cursor || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "cdabcf96-8b45-5eb5-8699-71571b4cf8bd",
+              "name": "page_num",
+              "value": "={{ $('Loop State').item.json.page_num + 1 }}",
+              "type": "number"
+            },
+            {
+              "id": "0e39f15f-828c-5b5e-87ee-0d3acf3b3caa",
+              "name": "keep_paging",
+              "value": "={{ Boolean($json.data.next_cursor) && $('Loop State').item.json.page_num + 1 <= $('Loop State').item.json.max_pages && ($json.data.reviews.at(-1)?.published_at_ms ?? 0) >= $now.toMillis() - $('Loop State').item.json.lookback_hours * 3600000 }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3043c0ff-64c2-59a9-bc4f-7b319f047b09",
+      "name": "Next Page State",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1220, 400]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4efd6b9f-eae2-5d2d-b351-8f5419c6c9c9",
+              "leftValue": "={{ $json.keep_paging }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "31be8e1e-6e66-5ee0-b034-9b9adbbdd91f",
+      "name": "More Pages to Check?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1440, 400]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=MapExporter API call failed (code {{ $json.code ?? 'HTTP' }}): {{ $json.msg ?? $json.error?.message ?? 'see the execution log' }}"
+      },
+      "id": "daadfe66-d352-5726-9515-380f8856191e",
+      "name": "Stop on API Error",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [1220, 740]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every Day at 9 AM": {
+      "main": [
+        [
+          {
+            "node": "Monitor Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Monitor Settings": {
+      "main": [
+        [
+          {
+            "node": "Loop State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop State": {
+      "main": [
+        [
+          {
+            "node": "Fetch Newest Reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Newest Reviews": {
+      "main": [
+        [
+          {
+            "node": "API Call Succeeded?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop on API Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API Call Succeeded?": {
+      "main": [
+        [
+          {
+            "node": "Split Out Reviews",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Next Page State",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop on API Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Reviews": {
+      "main": [
+        [
+          {
+            "node": "Low-Star, Recent, Unanswered",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Low-Star, Recent, Unanswered": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Next Page State": {
+      "main": [
+        [
+          {
+            "node": "More Pages to Check?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "More Pages to Check?": {
+      "main": [
+        [
+          {
+            "node": "Loop State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
