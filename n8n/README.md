@@ -10,12 +10,7 @@ Three ready-to-import [n8n](https://n8n.io/) workflows built on the [MapExporter
 
 ## Import a template
 
-1. In n8n, create an empty workflow and open the `⋯` menu → **Import from URL…**, then paste one of these links:
-   - `https://raw.githubusercontent.com/Elvarenti/google-maps-scraper-examples/main/n8n/google-maps-leads-emails-to-sheets.json`
-   - `https://raw.githubusercontent.com/Elvarenti/google-maps-scraper-examples/main/n8n/monitor-low-star-google-maps-reviews-to-slack.json`
-   - `https://raw.githubusercontent.com/Elvarenti/google-maps-scraper-examples/main/n8n/google-maps-ai-lead-research-mcp-agent.json`
-
-   The same files are mirrored at `https://mapexporter.app/templates/n8n/<file>.json`. You can also download a file from this folder and use **Import from File…**.
+1. Download a template from this folder (or from the mirror at `https://mapexporter.app/templates/n8n/<file>.json`). In n8n, create an empty workflow and open the `⋯` menu → **Import JSON** (**Import from File…** in older versions). You can also open the file, copy its entire contents and paste them onto the empty canvas with `Ctrl+V` / `Cmd+V`.
 2. Create a free API key on the [API dashboard](https://mapexporter.app/dashboard/api/) (keys start with `maps_`).
 3. In n8n, create a **Header Auth** credential with Name `Authorization` and Value `Bearer maps_YOUR_KEY`, and select it in each MapExporter HTTP Request or MCP Client Tool node.
 4. Connect the destination credentials the template uses (Google Sheets, Slack or OpenAI) and follow the yellow sticky note on the canvas.

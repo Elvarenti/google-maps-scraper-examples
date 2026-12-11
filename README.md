@@ -130,7 +130,7 @@ The [`n8n/`](n8n/) folder has three workflow JSON files with setup sticky notes 
 - [`monitor-low-star-google-maps-reviews-to-slack.json`](n8n/monitor-low-star-google-maps-reviews-to-slack.json): check the newest reviews of a place every day with cursor pagination and alert Slack on recent low-star reviews without an owner reply.
 - [`google-maps-ai-lead-research-mcp-agent.json`](n8n/google-maps-ai-lead-research-mcp-agent.json): an n8n AI Agent that calls `search_places`, `list_reviews` and `list_photos` through the MCP Client Tool.
 
-In n8n, use **Import from URL…** with `https://raw.githubusercontent.com/Elvarenti/google-maps-scraper-examples/main/n8n/<file>.json` (also mirrored at `https://mapexporter.app/templates/n8n/<file>.json`) or **Import from File…**, then add a Header Auth credential (`Authorization: Bearer maps_YOUR_KEY`). See [n8n/README.md](n8n/README.md) and the [n8n guide](https://mapexporter.app/guides/scrape-google-maps-n8n/).
+Download a file and import it in n8n through the workflow menu (**Import JSON**, or **Import from File…** in older versions), or paste its contents onto an empty canvas. Then add a Header Auth credential (`Authorization: Bearer maps_YOUR_KEY`). See [n8n/README.md](n8n/README.md) and the [n8n guide](https://mapexporter.app/guides/scrape-google-maps-n8n/).
 
 ## Request and response reference
 
