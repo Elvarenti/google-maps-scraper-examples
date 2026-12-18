@@ -23,7 +23,7 @@ Agencies, SDRs and local-service marketers who need a clean list of businesses f
 5. Google Sheets appends new rows or updates existing ones, matched on `place_id`, so reruns do not create duplicates.
 
 ### How to set up
-1. Create a free API key at https://mapexporter.app/dashboard/api/ (20 requests per month, no card).
+1. Create a free API key at https://mapexporter.app/dashboard/api/ (100 requests per month, no card).
 2. Create a Header Auth credential in n8n: Name `Authorization`, Value `Bearer maps_YOUR_KEY`, and select it in the **Search Google Maps** node.
 3. Create a Google Sheet with the header row `name, categories, phone, website, emails, social_links, full_address, rating, reviews, google_maps_url, place_id, fid`.
 4. Connect Google Sheets in **Save Leads to Google Sheets** and choose the document and sheet.
@@ -100,7 +100,7 @@ Sales and marketing teams who want to ask questions in plain language, such as "
 
 ### Requirements
 - An n8n version whose MCP Client Tool supports the HTTP Streamable transport
-- MapExporter API key (each successful tool call is 1 request; free plan: 20 per month)
+- MapExporter API key (each successful tool call is 1 request; free plan: 100 per month)
 - OpenAI API key or another chat model
 
 ### How to customize

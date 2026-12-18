@@ -17,7 +17,7 @@ The examples use only the standard library (Python 3.9+) or built-in `fetch` (No
 
 Sign in and generate a key on the [API dashboard](https://mapexporter.app/dashboard/api/). Keys start with `maps_`; each account has one key, and generating a new one revokes the old one.
 
-The Free plan includes 20 requests per month. Every successful call to search, reviews or photos uses one request, whatever the page count or number of photos returned; failed calls are not counted. Paid plans are listed on the [pricing page](https://mapexporter.app/pricing/).
+The Free plan includes 100 requests per month. Every successful call to search, reviews or photos uses one request, whatever the page count or number of photos returned; failed calls are not counted. Paid plans are listed on the [pricing page](https://mapexporter.app/pricing/).
 
 ```sh
 cp .env.example .env   # then paste your key into .env

@@ -22,7 +22,7 @@ Three ready-to-import [n8n](https://n8n.io/) workflows built on the [MapExporter
 - HTTP Request and MCP Client Tool timeouts are `200000` ms: review and photo calls can use a 180-second media budget, and `extra: true` email enrichment adds up to 25 seconds to a search.
 - `page` (1–10) is the number of result pages one search collects, about 20 places each. It is not an offset, so do not loop it.
 - Reviews use `sort_by` 1 relevant, 2 newest, 3 highest, 4 lowest, and need a hexadecimal `fid` (`0x…:0x…`) from a search result, not a `ChIJ…` Place ID. Pass `data.next_cursor` back as `cursor` with the same `fid`, `sort_by` and `hl`.
-- Each successful call or MCP tool call uses one request from the monthly quota (Free plan: 20 requests). Failed calls are not counted.
+- Each successful call or MCP tool call uses one request from the monthly quota (Free plan: 100 requests). Failed calls are not counted.
 
 ## Check the files
 
