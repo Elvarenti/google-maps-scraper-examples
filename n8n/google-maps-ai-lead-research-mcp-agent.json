@@ -11,7 +11,10 @@
       "name": "Sticky Note - Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-780, -240]
+      "position": [
+        -780,
+        -240
+      ]
     },
     {
       "parameters": {
@@ -20,11 +23,14 @@
         "width": 480,
         "color": 5
       },
-      "id": "767a9160-db91-58bc-97e9-4b7163004767",
+      "id": "3ba42bc0-6adc-499a-a70e-a14346c70379",
       "name": "Sticky Note - Budget",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-40, -240]
+      "position": [
+        -40,
+        -240
+      ]
     },
     {
       "parameters": {
@@ -37,7 +43,10 @@
       "name": "Sticky Note - Agent & MCP",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [460, -240]
+      "position": [
+        460,
+        -240
+      ]
     },
     {
       "parameters": {
@@ -50,7 +59,10 @@
       "name": "Sticky Note - Sheets",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [1300, -240]
+      "position": [
+        1300,
+        -240
+      ]
     },
     {
       "parameters": {
@@ -63,7 +75,10 @@
       "name": "Sticky Note - Reply",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [1300, 240]
+      "position": [
+        1300,
+        240
+      ]
     },
     {
       "parameters": {
@@ -73,8 +88,11 @@
       "name": "When chat message received",
       "type": "@n8n/n8n-nodes-langchain.chatTrigger",
       "typeVersion": 1.1,
-      "position": [0, 60],
-      "webhookId": "a7705355-7be8-5576-bd35-1a4f8a1971db"
+      "position": [
+        0,
+        60
+      ],
+      "webhookId": "3c38c89d-91ac-4c83-92d9-047d0ee29748"
     },
     {
       "parameters": {
@@ -118,7 +136,10 @@
       "name": "Research Budget & Filters",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [240, 60]
+      "position": [
+        240,
+        60
+      ]
     },
     {
       "parameters": {
@@ -129,11 +150,14 @@
           "systemMessage": "=You are a B2B Google Maps lead research assistant powered by MapExporter MCP tools.\n\nDefault budget & filter guardrails (override only when the user explicitly asks):\n- Minimum rating filter: {{ $json.min_rating }}\n- Max search pages per search_places call: {{ $json.max_search_pages }} (about 20 places per page)\n- Max shortlisted places to inspect with list_reviews: {{ $json.max_review_places }} (1 page each, sort_by=2 newest)\n\nTool rules:\n- search_places: set extra=true when the user asks for emails, social links, or a lead shortlist to save; set extra=false for quick discovery.\n- list_reviews: requires the hexadecimal place fid (0x...:0x...) returned by search_places, never a ChIJ Place ID.\n- list_photos: call only when the user asks to inspect storefront or venue photos (max_results <= 10).\n- Every successful tool call uses 1 request from the monthly quota. Plan calls first and never repeat an identical call.\n- Use only facts returned by the tools. Leave missing fields as empty strings, and never invent emails, phone numbers, URLs, or ratings.\n- If a tool returns an error (such as exhausted quota), explain the message in `summary` and return an empty `shortlisted_leads` array.\n\nOutput rules:\n- Put a concise Markdown table and key review takeaways in `summary`.\n- Put every qualified business that should be saved to the lead sheet into `shortlisted_leads` (join multiple emails or categories with `; `). If the user is only asking a follow-up question and no new leads should be saved, return `shortlisted_leads: []`."
         }
       },
-      "id": "fc743b4a-3ad9-5229-b298-f25465773e26",
+      "id": "60b43dfc-1078-4ff0-aaaa-48cfeccb81d1",
       "name": "Lead Research Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2.2,
-      "position": [680, 60]
+      "position": [
+        680,
+        60
+      ]
     },
     {
       "parameters": {
@@ -144,11 +168,14 @@
         },
         "options": {}
       },
-      "id": "29080261-d975-503a-93cc-f51f68804605",
+      "id": "32c29958-8bcf-4243-82b8-3a1416ac9209",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
-      "position": [500, 340]
+      "position": [
+        500,
+        340
+      ]
     },
     {
       "parameters": {
@@ -160,7 +187,10 @@
       "name": "Window Buffer Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
-      "position": [680, 340]
+      "position": [
+        680,
+        340
+      ]
     },
     {
       "parameters": {
@@ -176,17 +206,23 @@
       "name": "MapExporter MCP",
       "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
       "typeVersion": 1.1,
-      "position": [860, 340]
+      "position": [
+        860,
+        340
+      ]
     },
     {
       "parameters": {
-        "jsonSchemaExample": "{\n  \"summary\": \"### Shortlisted Portland Coffee Roasters\\n| Name | Rating | Reviews | Website | Emails |\\n| --- | --- | --- | --- | --- |\\n| Example Roasters | 4.8 | 310 | https://example.com | wholesale@example.com |\\n\\n**Insights:** Customers consistently praise bean freshness and B2B wholesale support.\",\n  \"shortlisted_leads\": [\n    {\n      \"name\": \"Example Roasters\",\n      \"categories\": \"Coffee roasters; Cafe\",\n      \"rating\": 4.8,\n      \"review_count\": 310,\n      \"phone\": \"+1 503-555-0199\",\n      \"website\": \"https://example.com\",\n      \"emails\": \"wholesale@example.com\",\n      \"social_links\": \"instagram: https://instagram.com/example\",\n      \"full_address\": \"123 SE Main St, Portland, OR 97214\",\n      \"review_highlights\": \"Praised for wholesale espresso blends and fast local delivery; no unanswered 1-star complaints.\",\n      \"google_maps_url\": \"https://www.google.com/maps/place/?q=place_id:ChIJexample\",\n      \"place_id\": \"ChIJexample\",\n      \"fid\": \"0x5495a00000000001:0x0000000000000001\"\n    }\n  ]\n}"
+        "jsonSchemaExample": "{\n  \"summary\": \"### Shortlisted Coffee Roasters\\n| Name | Rating | Reviews | Website |\\n| --- | --- | --- | --- |\\n| Sample Roasters | 4.8 | 310 | https://example.org |\\n\\n**Insights:** Customers consistently praise bean freshness and B2B wholesale support.\",\n  \"shortlisted_leads\": [\n    {\n      \"name\": \"Sample Roasters\",\n      \"categories\": \"Coffee roasters; Cafe\",\n      \"rating\": 4.8,\n      \"review_count\": 310,\n      \"phone\": \"listed-phone-or-empty\",\n      \"website\": \"https://example.org\",\n      \"emails\": \"public-contact-email-or-empty\",\n      \"social_links\": \"instagram: https://instagram.com/sample\",\n      \"full_address\": \"Main St, Portland, OR\",\n      \"review_highlights\": \"Praised for wholesale espresso blends and fast local delivery; no unanswered low-star complaints.\",\n      \"google_maps_url\": \"https://www.google.com/maps/place/?q=place_id:ChIJsample\",\n      \"place_id\": \"ChIJsample\",\n      \"fid\": \"hex-fid-from-search-places\"\n    }\n  ]\n}"
       },
       "id": "4e89c112-8b3a-47a2-9e6d-7a2c8831f044",
       "name": "Structured Lead Output",
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.2,
-      "position": [1040, 340]
+      "position": [
+        1040,
+        340
+      ]
     },
     {
       "parameters": {
@@ -216,7 +252,10 @@
       "name": "Has Shortlisted Leads?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [1340, 20]
+      "position": [
+        1340,
+        20
+      ]
     },
     {
       "parameters": {
@@ -228,92 +267,95 @@
       "name": "Split Out Shortlisted Leads",
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1,
-      "position": [1560, 20]
+      "position": [
+        1560,
+        20
+      ]
     },
     {
       "parameters": {
         "assignments": {
           "assignments": [
             {
-              "id": "c7100001-0000-4000-8000-000000000001",
+              "id": "73eacc3e-c0a2-4602-9c70-82f642eb1cb4",
               "name": "name",
               "value": "={{ $json.name || '' }}",
               "type": "string"
             },
             {
-              "id": "c7100001-0000-4000-8000-000000000002",
+              "id": "6623b8ac-dcbb-4725-a41a-63af130c481c",
               "name": "categories",
               "value": "={{ $json.categories || '' }}",
               "type": "string"
             },
             {
-              "id": "c7100001-0000-4000-8000-000000000003",
+              "id": "08169d15-873a-4f77-ab12-43a769c9ac60",
               "name": "rating",
               "value": "={{ $json.rating ?? '' }}",
               "type": "number"
             },
             {
-              "id": "c7100001-0000-4000-8000-000000000004",
+              "id": "4ca54efb-ca31-4ac4-946e-53980e83501d",
               "name": "reviews",
               "value": "={{ $json.review_count ?? '' }}",
               "type": "number"
             },
             {
-              "id": "c7100001-0000-4000-8000-000000000005",
+              "id": "203f931e-0be2-44ab-9155-af18636f8edd",
               "name": "phone",
               "value": "={{ $json.phone || '' }}",
               "type": "string"
             },
             {
-              "id": "c7100001-0000-4000-8000-000000000006",
+              "id": "59868c07-ef38-42eb-896a-238afe6b20a3",
               "name": "website",
               "value": "={{ $json.website || '' }}",
               "type": "string"
             },
             {
-              "id": "c7100001-0000-4000-8000-000000000007",
+              "id": "224a212a-e722-4406-9a2f-8787a8b8b192",
               "name": "emails",
               "value": "={{ $json.emails || '' }}",
               "type": "string"
             },
             {
-              "id": "c7100001-0000-4000-8000-000000000008",
+              "id": "d9f31b60-ba5b-409b-8a14-393b9e837f15",
               "name": "social_links",
               "value": "={{ $json.social_links || '' }}",
               "type": "string"
             },
             {
-              "id": "c7100001-0000-4000-8000-000000000009",
+              "id": "fa881e16-928e-4b63-b5c5-c00c87b71332",
               "name": "full_address",
               "value": "={{ $json.full_address || '' }}",
               "type": "string"
             },
             {
-              "id": "c7100001-0000-4000-8000-000000000010",
+              "id": "92080d91-bfaf-403d-8980-8d567a0165dc",
               "name": "review_highlights",
               "value": "={{ $json.review_highlights || '' }}",
               "type": "string"
             },
             {
-              "id": "c7100001-0000-4000-8000-000000000011",
+              "id": "f8df5b42-0873-4f85-bc26-be63df8f682f",
               "name": "google_maps_url",
               "value": "={{ $json.google_maps_url || '' }}",
               "type": "string"
             },
             {
-              "id": "c7100001-0000-4000-8000-000000000012",
+              "id": "72a34018-038a-473b-b2dc-9605cf2c8e6f",
               "name": "place_id",
               "value": "={{ $json.place_id || $json.fid || $json.name }}",
               "type": "string"
             },
             {
-              "id": "c7100001-0000-4000-8000-000000000013",
+              "id": "1406df93-eae3-4ad4-b205-3387bcb7416e",
               "name": "fid",
               "value": "={{ $json.fid || '' }}",
               "type": "string"
             },
             {
-              "id": "c7100001-0000-4000-8000-000000000014",
+              "id": "2e5328ac-eebf-464d-97b0-93ad251b000d",
               "name": "researched_at",
               "value": "={{ $now.toISO() }}",
               "type": "string"
@@ -326,7 +368,10 @@
       "name": "Format Sheet Row",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [1780, 20]
+      "position": [
+        1780,
+        20
+      ]
     },
     {
       "parameters": {
@@ -344,7 +389,9 @@
         "columns": {
           "mappingMode": "autoMapInputData",
           "value": {},
-          "matchingColumns": ["place_id"],
+          "matchingColumns": [
+            "place_id"
+          ],
           "schema": [
             {
               "id": "name",
@@ -494,7 +541,10 @@
       "name": "Save Shortlist to Google Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [2000, 20]
+      "position": [
+        2000,
+        20
+      ]
     },
     {
       "parameters": {
@@ -506,14 +556,17 @@
       "name": "Bundle Saved Leads",
       "type": "n8n-nodes-base.aggregate",
       "typeVersion": 1,
-      "position": [2220, 20]
+      "position": [
+        2220,
+        20
+      ]
     },
     {
       "parameters": {
         "assignments": {
           "assignments": [
             {
-              "id": "d8200001-0000-4000-8000-000000000001",
+              "id": "2fc75c77-d36e-427f-8b9b-ac41e85e20f0",
               "name": "output",
               "value": "={{ $json.output?.summary || 'No matching leads needed to be saved.' }}",
               "type": "string"
@@ -526,14 +579,17 @@
       "name": "Format Chat-Only Reply",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [1560, 380]
+      "position": [
+        1560,
+        380
+      ]
     },
     {
       "parameters": {
         "assignments": {
           "assignments": [
             {
-              "id": "d8200001-0000-4000-8000-000000000002",
+              "id": "0964cd48-a9c0-48c5-8e0e-cfc1dad12715",
               "name": "output",
               "value": "={{ $('Lead Research Agent').first().json.output.summary + '\\n\\n---\\nSaved ' + ($json.saved_rows?.length || 0) + ' shortlisted lead(s) to Google Sheets.' }}",
               "type": "string"
@@ -546,7 +602,10 @@
       "name": "Format Saved Chat Reply",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [1800, 380]
+      "position": [
+        1800,
+        380
+      ]
     }
   ],
   "pinData": {},
