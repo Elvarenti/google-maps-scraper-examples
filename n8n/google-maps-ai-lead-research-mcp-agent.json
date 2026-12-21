@@ -3,41 +3,67 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Google Maps AI lead research agent (MCP)\n\nChat with an AI agent that searches Google Maps, reads reviews and pulls public photos through the [MapExporter remote MCP server](https://mapexporter.app/google-maps-scraper-mcp/). No HTTP nodes to wire: the **MCP Client Tool** loads `search_places`, `list_reviews` and `list_photos` automatically.\n\n### How it works\n1. **When chat message received** opens the n8n chat panel.\n2. **Lead Research Agent** plans the research under the budget rules in its system prompt.\n3. **OpenAI Chat Model** does the reasoning and **Window Buffer Memory** keeps the last 10 turns.\n4. **MapExporter MCP** connects to `https://api.mapexporter.app/mcp/` over Streamable HTTP and exposes the three tools.\n\n### Set up steps\n1. Create a free API key in [Dashboard → API](https://mapexporter.app/dashboard/api/).\n2. Create an n8n **Header Auth** credential: Name `Authorization`, Value `Bearer maps_YOUR_KEY`, and select it in **MapExporter MCP**. With **Bearer Auth** instead, paste only `maps_...` because n8n adds `Bearer ` itself.\n3. Add your OpenAI credential to **OpenAI Chat Model**, or swap in any other chat model node.\n4. Click **Open chat** and ask, for example: *Find specialty coffee roasters in Portland, OR rated 4.6+ with a website, then summarize the newest reviews of the top 3.*\n\n### Quota\nEvery successful tool call is 1 request from the same monthly API & MCP quota (Free plan: 100 requests per month, no card). The system prompt caps `page` and limits review lookups to shortlisted places so one chat does not drain the quota.\n\n### Requirements\nAn n8n version whose MCP Client Tool offers the **HTTP Streamable** transport. SSE-only versions cannot connect. Keep the trailing slash in the endpoint URL.\n\nFull walkthrough: [Scrape Google Maps with n8n](https://mapexporter.app/guides/scrape-google-maps-n8n/#path-b-mcp-agent)\n",
-        "height": 740,
-        "width": 700
+        "content": "## Google Maps AI lead research agent to Google Sheets (MCP)\n\nChat with an AI agent that searches Google Maps, reads reviews and pulls public photos through the [MapExporter remote MCP server](https://mapexporter.app/google-maps-scraper-mcp/), then automatically saves shortlisted leads and review insights into Google Sheets (deduplicated on `place_id`).\n\n### How it works\n1. **When chat message received** opens the n8n chat panel.\n2. **Research Budget & Filters** sets default guardrails (`min_rating: 4.5`, `max_search_pages: 1`, `max_review_places: 3`) without editing a long prompt.\n3. **Lead Research Agent** calls `search_places`, `list_reviews` and `list_photos` via **MapExporter MCP** (`https://api.mapexporter.app/mcp/`, Streamable HTTP) and returns structured JSON (`summary` + `shortlisted_leads`) through **Structured Lead Output**.\n4. **Has Shortlisted Leads?** branches on whether any businesses matched:\n   - **Save branch:** Split Out `output.shortlisted_leads` → normalize flat columns → Append or Update **Google Sheets** matched on `place_id` → aggregate row count → reply in chat.\n   - **Chat-only branch:** returns the Markdown summary directly when no rows need saving.\n\n### Set up steps\n1. Create a free API key in [Dashboard → API](https://mapexporter.app/dashboard/api/) (100 requests/month, no card).\n2. Create an n8n **Header Auth** credential: Name `Authorization`, Value `Bearer maps_YOUR_KEY`, and select it in **MapExporter MCP**.\n3. Add your OpenAI credential to **OpenAI Chat Model** (or swap in another chat model supporting structured outputs).\n4. Create a Google Sheet with headers: `name, categories, rating, reviews, phone, website, emails, social_links, full_address, review_highlights, google_maps_url, place_id, fid, researched_at`, then connect it in **Save Shortlist to Google Sheets**.\n5. Click **Open chat** and ask: *Find specialty coffee roasters in Portland, OR rated 4.6+ with a website, check the newest reviews of the top 3 for wholesale mentions, and save the shortlist.*\n\n### Quota & requirements\n- Every successful MCP tool call uses 1 request from your monthly API & MCP quota (Free plan: 100 requests/month; failed calls cost 0).\n- Requires an n8n version whose MCP Client Tool supports the **HTTP Streamable** transport (keep the trailing slash on `https://api.mapexporter.app/mcp/`).\n\nFull walkthrough: [Scrape Google Maps with n8n](https://mapexporter.app/guides/scrape-google-maps-n8n/#path-b-mcp-agent)\n",
+        "height": 920,
+        "width": 720
       },
       "id": "7facdc87-4ec6-51cb-8bf6-70d97d368bb7",
       "name": "Sticky Note - Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-760, -240]
+      "position": [-780, -240]
     },
     {
       "parameters": {
-        "content": "## 1. Chat and agent\nThe system prompt in **Lead Research Agent** sets the request budget: page 1 by default, `extra=true` only for contact data, reviews for at most 3 shortlisted places.\n\nEdit it for your use case, such as local SEO audits, competitor research or recruiting.\n",
-        "height": 700,
-        "width": 560,
+        "content": "## 1. Chat trigger and budget guardrails\nEdit `min_rating`, `max_search_pages` (1–10) and `max_review_places` in **Research Budget & Filters** to cap how many MapExporter requests one chat prompt can spend.\n",
+        "height": 520,
+        "width": 480,
         "color": 5
       },
       "id": "767a9160-db91-58bc-97e9-4b7163004767",
-      "name": "Sticky Note - Agent",
+      "name": "Sticky Note - Budget",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [-40, -240]
     },
     {
       "parameters": {
-        "content": "## 2. MapExporter MCP\n- Server Transport: **HTTP Streamable**\n- Endpoint: `https://api.mapexporter.app/mcp/` (trailing slash required)\n- Authentication: Header Auth, `Authorization: Bearer maps_...`\n- Tools to include: All\n- Timeout: **200000 ms**, above n8n's 60 s default, because `list_reviews` and `list_photos` can use a 180 s media budget.\n",
-        "height": 700,
-        "width": 520,
+        "content": "## 2. AI Agent + MapExporter MCP + Structured Output\n- **MapExporter MCP**: `HTTP Streamable` transport on `https://api.mapexporter.app/mcp/` (trailing slash required), Header Auth `Authorization: Bearer maps_...`, timeout **200000 ms** (covers the 180 s review/photo media budget).\n- **Structured Lead Output**: forces `{ summary, shortlisted_leads[] }` so downstream Google Sheets nodes receive predictable columns.\n",
+        "height": 780,
+        "width": 820,
         "color": 5
       },
       "id": "6a99dd64-ef44-51b4-8967-2ac8a77a5bc7",
-      "name": "Sticky Note - MCP",
+      "name": "Sticky Note - Agent & MCP",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [540, -240]
+      "position": [460, -240]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Deduplicate and save shortlisted leads to Google Sheets\nSplits `output.shortlisted_leads` into one item per business, falls back from `place_id` to `fid` when Google omits a Place ID, and runs **Append or Update** so repeated research sessions enrich rows instead of creating duplicates.\n",
+        "height": 460,
+        "width": 1180,
+        "color": 5
+      },
+      "id": "8411f24e-33c4-5d0f-9a66-92a10196f811",
+      "name": "Sticky Note - Sheets",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1300, -240]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Return a clean single-message reply to n8n Chat\nAggregates saved sheet rows back into a single item so the n8n chat window displays the Markdown insights plus a saved-row confirmation.\n",
+        "height": 300,
+        "width": 680,
+        "color": 5
+      },
+      "id": "c3927bf1-647c-52de-a710-2bc491b4c202",
+      "name": "Sticky Note - Reply",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1300, 240]
     },
     {
       "parameters": {
@@ -47,28 +73,74 @@
       "name": "When chat message received",
       "type": "@n8n/n8n-nodes-langchain.chatTrigger",
       "typeVersion": 1.1,
-      "position": [0, 100],
+      "position": [0, 60],
       "webhookId": "a7705355-7be8-5576-bd35-1a4f8a1971db"
     },
     {
       "parameters": {
-        "promptType": "auto",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b14a7b2e-18d2-4d30-9f1b-11d8a3c4e901",
+              "name": "chatInput",
+              "value": "={{ $json.chatInput }}",
+              "type": "string"
+            },
+            {
+              "id": "b14a7b2e-18d2-4d30-9f1b-11d8a3c4e902",
+              "name": "sessionId",
+              "value": "={{ $json.sessionId || 'default-session' }}",
+              "type": "string"
+            },
+            {
+              "id": "b14a7b2e-18d2-4d30-9f1b-11d8a3c4e903",
+              "name": "min_rating",
+              "value": 4.5,
+              "type": "number"
+            },
+            {
+              "id": "b14a7b2e-18d2-4d30-9f1b-11d8a3c4e904",
+              "name": "max_search_pages",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "b14a7b2e-18d2-4d30-9f1b-11d8a3c4e905",
+              "name": "max_review_places",
+              "value": 3,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1957d4b3-7c51-4a39-8e14-6b289c40f120",
+      "name": "Research Budget & Filters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [240, 60]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "hasOutputParser": true,
         "options": {
-          "systemMessage": "You are a B2B lead research assistant with MapExporter Google Maps tools.\n\nTools:\n- search_places: search Google Maps. Use page 1 (about 20 places) by default and at most page 2 unless the user asks for more. Set extra=true only when the user needs emails or social profiles.\n- list_reviews: needs a place fid (0x...:0x...) returned by search_places. Call it for at most 3 shortlisted places, one page each, with sort_by=2 (newest) unless the user asks otherwise.\n- list_photos: only when the user asks for photos; set max_results to 10 or fewer.\n\nRules:\n- Every successful tool call uses 1 request from the user's monthly quota. Plan first and never repeat an identical call.\n- Use only data returned by the tools. When a field is null or empty, say it is not listed; never guess phone numbers, emails or ratings.\n- If a tool returns an error (for example the quota is used up), report its message and stop calling tools.\n- Answer with a compact Markdown table (name, rating, review count, phone, website, emails, address, fid) followed by short insights."
+          "systemMessage": "=You are a B2B Google Maps lead research assistant powered by MapExporter MCP tools.\n\nDefault budget & filter guardrails (override only when the user explicitly asks):\n- Minimum rating filter: {{ $json.min_rating }}\n- Max search pages per search_places call: {{ $json.max_search_pages }} (about 20 places per page)\n- Max shortlisted places to inspect with list_reviews: {{ $json.max_review_places }} (1 page each, sort_by=2 newest)\n\nTool rules:\n- search_places: set extra=true when the user asks for emails, social links, or a lead shortlist to save; set extra=false for quick discovery.\n- list_reviews: requires the hexadecimal place fid (0x...:0x...) returned by search_places, never a ChIJ Place ID.\n- list_photos: call only when the user asks to inspect storefront or venue photos (max_results <= 10).\n- Every successful tool call uses 1 request from the monthly quota. Plan calls first and never repeat an identical call.\n- Use only facts returned by the tools. Leave missing fields as empty strings, and never invent emails, phone numbers, URLs, or ratings.\n- If a tool returns an error (such as exhausted quota), explain the message in `summary` and return an empty `shortlisted_leads` array.\n\nOutput rules:\n- Put a concise Markdown table and key review takeaways in `summary`.\n- Put every qualified business that should be saved to the lead sheet into `shortlisted_leads` (join multiple emails or categories with `; `). If the user is only asking a follow-up question and no new leads should be saved, return `shortlisted_leads: []`."
         }
       },
       "id": "fc743b4a-3ad9-5229-b298-f25465773e26",
       "name": "Lead Research Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2.2,
-      "position": [220, 100]
+      "position": [680, 60]
     },
     {
       "parameters": {
         "model": {
           "__rl": true,
           "mode": "list",
-          "value": "gpt-6.1-terra"
+          "value": "gpt-4o-mini"
         },
         "options": {}
       },
@@ -76,17 +148,19 @@
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
-      "position": [140, 340]
+      "position": [500, 340]
     },
     {
       "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Research Budget & Filters').item.json.sessionId }}",
         "contextWindowLength": 10
       },
       "id": "d637382f-e64b-5a8f-8340-ff04321e90f4",
       "name": "Window Buffer Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
-      "position": [340, 340]
+      "position": [680, 340]
     },
     {
       "parameters": {
@@ -102,7 +176,377 @@
       "name": "MapExporter MCP",
       "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
       "typeVersion": 1.1,
-      "position": [680, 340]
+      "position": [860, 340]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"summary\": \"### Shortlisted Portland Coffee Roasters\\n| Name | Rating | Reviews | Website | Emails |\\n| --- | --- | --- | --- | --- |\\n| Example Roasters | 4.8 | 310 | https://example.com | wholesale@example.com |\\n\\n**Insights:** Customers consistently praise bean freshness and B2B wholesale support.\",\n  \"shortlisted_leads\": [\n    {\n      \"name\": \"Example Roasters\",\n      \"categories\": \"Coffee roasters; Cafe\",\n      \"rating\": 4.8,\n      \"review_count\": 310,\n      \"phone\": \"+1 503-555-0199\",\n      \"website\": \"https://example.com\",\n      \"emails\": \"wholesale@example.com\",\n      \"social_links\": \"instagram: https://instagram.com/example\",\n      \"full_address\": \"123 SE Main St, Portland, OR 97214\",\n      \"review_highlights\": \"Praised for wholesale espresso blends and fast local delivery; no unanswered 1-star complaints.\",\n      \"google_maps_url\": \"https://www.google.com/maps/place/?q=place_id:ChIJexample\",\n      \"place_id\": \"ChIJexample\",\n      \"fid\": \"0x5495a00000000001:0x0000000000000001\"\n    }\n  ]\n}"
+      },
+      "id": "4e89c112-8b3a-47a2-9e6d-7a2c8831f044",
+      "name": "Structured Lead Output",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [1040, 340]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "38a91d72-4a92-45e0-9c44-8b1f22e90112",
+              "leftValue": "={{ Array.isArray($json.output?.shortlisted_leads) ? $json.output.shortlisted_leads.length : 0 }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8e31d9c4-5d8f-4e61-b273-0c9a5e71d482",
+      "name": "Has Shortlisted Leads?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1340, 20]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output.shortlisted_leads",
+        "include": "noOtherFields",
+        "options": {}
+      },
+      "id": "9f10b724-3e58-4c1b-82d0-4a8e91c7b305",
+      "name": "Split Out Shortlisted Leads",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [1560, 20]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c7100001-0000-4000-8000-000000000001",
+              "name": "name",
+              "value": "={{ $json.name || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "c7100001-0000-4000-8000-000000000002",
+              "name": "categories",
+              "value": "={{ $json.categories || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "c7100001-0000-4000-8000-000000000003",
+              "name": "rating",
+              "value": "={{ $json.rating ?? '' }}",
+              "type": "number"
+            },
+            {
+              "id": "c7100001-0000-4000-8000-000000000004",
+              "name": "reviews",
+              "value": "={{ $json.review_count ?? '' }}",
+              "type": "number"
+            },
+            {
+              "id": "c7100001-0000-4000-8000-000000000005",
+              "name": "phone",
+              "value": "={{ $json.phone || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "c7100001-0000-4000-8000-000000000006",
+              "name": "website",
+              "value": "={{ $json.website || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "c7100001-0000-4000-8000-000000000007",
+              "name": "emails",
+              "value": "={{ $json.emails || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "c7100001-0000-4000-8000-000000000008",
+              "name": "social_links",
+              "value": "={{ $json.social_links || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "c7100001-0000-4000-8000-000000000009",
+              "name": "full_address",
+              "value": "={{ $json.full_address || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "c7100001-0000-4000-8000-000000000010",
+              "name": "review_highlights",
+              "value": "={{ $json.review_highlights || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "c7100001-0000-4000-8000-000000000011",
+              "name": "google_maps_url",
+              "value": "={{ $json.google_maps_url || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "c7100001-0000-4000-8000-000000000012",
+              "name": "place_id",
+              "value": "={{ $json.place_id || $json.fid || $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "c7100001-0000-4000-8000-000000000013",
+              "name": "fid",
+              "value": "={{ $json.fid || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "c7100001-0000-4000-8000-000000000014",
+              "name": "researched_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5c42e819-6a34-4b71-9045-3d8a72b610f8",
+      "name": "Format Sheet Row",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1780, 20]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": ["place_id"],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "categories",
+              "displayName": "categories",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "rating",
+              "displayName": "rating",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "reviews",
+              "displayName": "reviews",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "website",
+              "displayName": "website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "emails",
+              "displayName": "emails",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "social_links",
+              "displayName": "social_links",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "full_address",
+              "displayName": "full_address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "review_highlights",
+              "displayName": "review_highlights",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "google_maps_url",
+              "displayName": "google_maps_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "place_id",
+              "displayName": "place_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "fid",
+              "displayName": "fid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "researched_at",
+              "displayName": "researched_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "71e4b302-9d51-4a0e-8824-1c6f89b2d310",
+      "name": "Save Shortlist to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [2000, 20]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "saved_rows",
+        "options": {}
+      },
+      "id": "63b8c941-2d19-4f83-9572-8e4c1a05f723",
+      "name": "Bundle Saved Leads",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [2220, 20]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d8200001-0000-4000-8000-000000000001",
+              "name": "output",
+              "value": "={{ $json.output?.summary || 'No matching leads needed to be saved.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2a94f610-5c82-4d39-8b17-9e30a4b21c55",
+      "name": "Format Chat-Only Reply",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1560, 380]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d8200001-0000-4000-8000-000000000002",
+              "name": "output",
+              "value": "={{ $('Lead Research Agent').first().json.output.summary + '\\n\\n---\\nSaved ' + ($json.saved_rows?.length || 0) + ' shortlisted lead(s) to Google Sheets.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3b85e721-6d93-4e4a-9c28-af41b5c32d66",
+      "name": "Format Saved Chat Reply",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1800, 380]
     }
   ],
   "pinData": {},
@@ -111,7 +555,29 @@
       "main": [
         [
           {
+            "node": "Research Budget & Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Budget & Filters": {
+      "main": [
+        [
+          {
             "node": "Lead Research Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead Research Agent": {
+      "main": [
+        [
+          {
+            "node": "Has Shortlisted Leads?",
             "type": "main",
             "index": 0
           }
@@ -146,6 +612,79 @@
           {
             "node": "Lead Research Agent",
             "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Lead Output": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Lead Research Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Shortlisted Leads?": {
+      "main": [
+        [
+          {
+            "node": "Split Out Shortlisted Leads",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Chat-Only Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Shortlisted Leads": {
+      "main": [
+        [
+          {
+            "node": "Format Sheet Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Sheet Row": {
+      "main": [
+        [
+          {
+            "node": "Save Shortlist to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Shortlist to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Bundle Saved Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bundle Saved Leads": {
+      "main": [
+        [
+          {
+            "node": "Format Saved Chat Reply",
+            "type": "main",
             "index": 0
           }
         ]

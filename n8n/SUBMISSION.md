@@ -65,7 +65,7 @@ Business owners, reputation managers and agencies who want to react quickly when
 4. Run the workflow once, then activate it.
 
 ### Requirements
-- MapExporter API key (each review page is 1 request; daily checks of one place use about 30 requests a month)
+- MapExporter API key (free plan includes 100 requests/month; each review page is 1 request, so daily checks of one place use about 30 requests a month)
 - Slack workspace
 
 ### How to customize
@@ -77,32 +77,36 @@ Business owners, reputation managers and agencies who want to react quickly when
 
 ## 3. google-maps-ai-lead-research-mcp-agent.json
 
-**Title:** Google Maps AI Lead Research Agent via Streamable HTTP MCP
+**Title:** Research Google Maps Leads with AI Agent, MCP & Google Sheets
 
 **Categories:** AI, Lead Generation, Market Research
 
 **Description:**
 
 ### Who's it for
-Sales and marketing teams who want to ask questions in plain language, such as "find specialty coffee roasters in Portland rated 4.6+ and summarize their newest reviews", and get answers from live Google Maps data.
+Sales, SDR and market-research teams who want to research local businesses in plain language—such as "find specialty coffee roasters in Portland rated 4.6+ with a website, check their newest reviews for wholesale mentions, and save the shortlist"—and automatically write qualified leads and review insights into Google Sheets.
 
 ### How it works
 1. **When chat message received** opens the n8n chat panel.
-2. An AI Agent with an OpenAI Chat Model and Window Buffer Memory plans the research.
-3. The **MCP Client Tool** connects to the MapExporter remote MCP server (`https://api.mapexporter.app/mcp/`, HTTP Streamable) and exposes three tools: `search_places`, `list_reviews` and `list_photos`.
-4. The system prompt keeps tool calls within a budget (page 1 by default, reviews only for up to 3 shortlisted places) and tells the agent to use only returned data.
+2. **Research Budget & Filters** sets default guardrails (`min_rating: 4.5`, `max_search_pages: 1`, `max_review_places: 3`) without editing a long system prompt.
+3. **Lead Research Agent** plans the research with **OpenAI Chat Model** and **Window Buffer Memory**, calls `search_places`, `list_reviews` and `list_photos` over the **MapExporter MCP** remote server (`https://api.mapexporter.app/mcp/`, HTTP Streamable, 200,000 ms timeout), and returns `{ summary, shortlisted_leads[] }` via **Structured Lead Output**.
+4. **Has Shortlisted Leads?** branches on whether any businesses matched:
+   - **Save branch:** splits out `output.shortlisted_leads`, formats flat columns (`place_id` falls back to `fid` when Google omits a Place ID), appends or updates **Google Sheets** matched on `place_id`, aggregates the saved rows, and replies in chat with the Markdown insights plus saved-row count.
+   - **Chat-only branch:** returns the Markdown summary directly when the user asks a follow-up question that saves no new rows.
 
 ### How to set up
-1. Create a free API key at https://mapexporter.app/dashboard/api/.
+1. Create a free API key at https://mapexporter.app/dashboard/api/ (100 requests per month, no card).
 2. Create a Header Auth credential (Name `Authorization`, Value `Bearer maps_YOUR_KEY`) and select it in **MapExporter MCP**.
-3. Add your OpenAI credential to **OpenAI Chat Model**, or swap in another chat model.
-4. Click **Open chat** and ask a question.
+3. Add your OpenAI credential to **OpenAI Chat Model** (or swap in another chat model supporting structured outputs).
+4. Create a Google Sheet with headers `name, categories, rating, reviews, phone, website, emails, social_links, full_address, review_highlights, google_maps_url, place_id, fid, researched_at`, then select the document and sheet in **Save Shortlist to Google Sheets**.
+5. Click **Open chat** and send a research prompt.
 
 ### Requirements
 - An n8n version whose MCP Client Tool supports the HTTP Streamable transport
-- MapExporter API key (each successful tool call is 1 request; free plan: 100 per month)
-- OpenAI API key or another chat model
+- MapExporter API key (each successful tool call is 1 request; free plan includes 100 requests/month, failed calls cost 0)
+- OpenAI API key (or another chat model) and a Google Sheets account
 
 ### How to customize
-- Edit the system prompt for local SEO audits, competitor research or recruiting.
-- Restrict **Tools to include** to `search_places` only for cheaper runs.
+- Adjust `min_rating`, `max_search_pages` or `max_review_places` in **Research Budget & Filters**.
+- Swap **Save Shortlist to Google Sheets** for Airtable, Notion, HubSpot or another CRM node.
+- Restrict **Tools to include** in **MapExporter MCP** to `search_places` only for single-call runs.

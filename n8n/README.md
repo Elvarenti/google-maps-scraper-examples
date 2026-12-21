@@ -5,8 +5,8 @@ Three ready-to-import [n8n](https://n8n.io/) workflows built on the [MapExporter
 | Template | What it does | Trigger | Destination |
 | --- | --- | --- | --- |
 | [`google-maps-leads-emails-to-sheets.json`](google-maps-leads-emails-to-sheets.json) | Scrape Google Maps business leads with public website emails and social links, deduplicated on `place_id` | Form (business type + location) | Google Sheets |
-| [`monitor-low-star-google-maps-reviews-to-slack.json`](monitor-low-star-google-maps-reviews-to-slack.json) | Read the newest reviews of a place with cursor pagination and alert on recent low-star reviews without an owner reply | Daily schedule | Slack |
-| [`google-maps-ai-lead-research-mcp-agent.json`](google-maps-ai-lead-research-mcp-agent.json) | Chat with an AI Agent that calls `search_places`, `list_reviews` and `list_photos` through the MCP Client Tool | Chat message | n8n chat |
+| [`monitor-low-star-google-maps-reviews-to-slack.json`](monitor-low-star-google-maps-reviews-to-slack.json) | Read the newest reviews of a place with cursor pagination and alert on recent low-star reviews without an owner reply ([official n8n template #25443](https://n8n.io/workflows/25443-send-low-star-google-maps-review-alerts-to-slack-with-mapexporter/)) | Daily schedule | Slack |
+| [`google-maps-ai-lead-research-mcp-agent.json`](google-maps-ai-lead-research-mcp-agent.json) | Chat with an AI Agent that calls `search_places`, `list_reviews` and `list_photos` through the MCP Client Tool, parses structured leads, and deduplicates shortlisted rows into Google Sheets | Chat message | n8n chat & Google Sheets |
 
 ## Import a template
 
